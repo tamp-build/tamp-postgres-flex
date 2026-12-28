@@ -18,7 +18,10 @@ public abstract class PostgresFlexSettingsBase
     /// <summary>Resource group (<c>--resource-group</c>). Required.</summary>
     public string? ResourceGroup { get; set; }
 
-    /// <summary>Flexible Server name (<c>--name</c>). Required.</summary>
+    /// <summary>
+    /// Flexible Server name. Required for every verb except <c>list</c>. Emitted as <c>--name</c>, or as
+    /// <c>--server-name</c> by the firewall-rule and parameter verbs, where <c>--name</c> is the rule or parameter.
+    /// </summary>
     public string? Name { get; set; }
 
     /// <summary>Emit machine-readable JSON (<c>--output json</c>). Default true.</summary>
@@ -30,7 +33,13 @@ public abstract class PostgresFlexSettingsBase
     /// <summary>Subclasses extending the secret list (e.g. password updates).</summary>
     protected virtual IEnumerable<Secret> CollectSecrets() => Array.Empty<Secret>();
 
-    /// <summary>Whether this verb writes <c>--resource-group</c> + <c>--name</c>. Most do; override to false for verbs that don't (e.g. <c>list</c>).</summary>
+    /// <summary>
+    /// The option that carries <see cref="Name"/>. Default <c>--name</c>; override with <c>--server-name</c> for
+    /// verbs on a child of the server, where az uses <c>--name</c> for the child itself.
+    /// </summary>
+    protected virtual string ServerNameOption => "--name";
+
+    /// <summary>Whether this verb writes <c>--resource-group</c> + the server name. Most do; override to false for verbs that don't (e.g. <c>list</c>).</summary>
     protected virtual bool RequiresServerScope => true;
 
     internal CommandPlan ToCommandPlan(Tool tool)
@@ -48,7 +57,7 @@ public abstract class PostgresFlexSettingsBase
         if (RequiresServerScope)
         {
             args.Add("--resource-group"); args.Add(ResourceGroup!);
-            args.Add("--name"); args.Add(Name!);
+            args.Add(ServerNameOption); args.Add(Name!);
         }
         if (!string.IsNullOrEmpty(Subscription)) { args.Add("--subscription"); args.Add(Subscription!); }
         if (JsonOutput) { args.Add("--output"); args.Add("json"); }
@@ -103,10 +112,10 @@ public sealed class ListSettings : PostgresFlexSettingsBase
     }
 }
 
-/// <summary>Settings for <c>az postgres flexible-server firewall-rule create</c>.</summary>
+/// <summary>Settings for <c>az postgres flexible-server firewall-rule create</c>. Requires az 2.87.0 or later.</summary>
 public sealed class FirewallRuleCreateSettings : PostgresFlexSettingsBase
 {
-    /// <summary>Rule name. Required.</summary>
+    /// <summary>Rule name (<c>--name</c>). Required.</summary>
     public string? RuleName { get; set; }
     /// <summary>Starting IP. Required.</summary>
     public string? StartIp { get; set; }
@@ -117,21 +126,24 @@ public sealed class FirewallRuleCreateSettings : PostgresFlexSettingsBase
     public FirewallRuleCreateSettings SetStartIp(string ip) { StartIp = ip; return this; }
     public FirewallRuleCreateSettings SetEndIp(string? ip) { EndIp = ip; return this; }
 
+    protected override string ServerNameOption => "--server-name";
+
     protected override IEnumerable<string> BuildVerbArguments()
     {
         if (string.IsNullOrEmpty(RuleName)) throw new InvalidOperationException("RuleName is required.");
         if (string.IsNullOrEmpty(StartIp)) throw new InvalidOperationException("StartIp is required.");
         yield return "firewall-rule";
         yield return "create";
-        yield return "--rule-name"; yield return RuleName!;
+        yield return "--name"; yield return RuleName!;
         yield return "--start-ip-address"; yield return StartIp!;
         yield return "--end-ip-address"; yield return EndIp ?? StartIp!;
     }
 }
 
-/// <summary>Settings for <c>az postgres flexible-server firewall-rule delete</c>.</summary>
+/// <summary>Settings for <c>az postgres flexible-server firewall-rule delete</c>. Requires az 2.87.0 or later.</summary>
 public sealed class FirewallRuleDeleteSettings : PostgresFlexSettingsBase
 {
+    /// <summary>Rule name (<c>--name</c>). Required.</summary>
     public string? RuleName { get; set; }
     /// <summary>Skip the confirmation prompt (<c>--yes</c>). Default true — this verb is non-interactive in build scripts.</summary>
     public bool Yes { get; set; } = true;
@@ -139,26 +151,30 @@ public sealed class FirewallRuleDeleteSettings : PostgresFlexSettingsBase
     public FirewallRuleDeleteSettings SetRuleName(string ruleName) { RuleName = ruleName; return this; }
     public FirewallRuleDeleteSettings SetYes(bool v = true) { Yes = v; return this; }
 
+    protected override string ServerNameOption => "--server-name";
+
     protected override IEnumerable<string> BuildVerbArguments()
     {
         if (string.IsNullOrEmpty(RuleName)) throw new InvalidOperationException("RuleName is required.");
         yield return "firewall-rule";
         yield return "delete";
-        yield return "--rule-name"; yield return RuleName!;
+        yield return "--name"; yield return RuleName!;
         if (Yes) yield return "--yes";
     }
 }
 
-/// <summary>Settings for <c>az postgres flexible-server firewall-rule list</c>.</summary>
+/// <summary>Settings for <c>az postgres flexible-server firewall-rule list</c>. Requires az 2.87.0 or later.</summary>
 public sealed class FirewallRuleListSettings : PostgresFlexSettingsBase
 {
+    protected override string ServerNameOption => "--server-name";
+
     protected override IEnumerable<string> BuildVerbArguments() { yield return "firewall-rule"; yield return "list"; }
 }
 
 /// <summary>Settings for <c>az postgres flexible-server parameter set</c>.</summary>
 public sealed class ParameterSetSettings : PostgresFlexSettingsBase
 {
-    /// <summary>Parameter name (e.g. <c>max_connections</c>). Required.</summary>
+    /// <summary>Parameter name (<c>--name</c>), e.g. <c>max_connections</c>. Required.</summary>
     public string? Parameter { get; set; }
     /// <summary>Value to set. Required.</summary>
     public string? Value { get; set; }
@@ -168,6 +184,8 @@ public sealed class ParameterSetSettings : PostgresFlexSettingsBase
     public ParameterSetSettings SetParameter(string p) { Parameter = p; return this; }
     public ParameterSetSettings SetValue(string v) { Value = v; return this; }
     public ParameterSetSettings SetSource(string? s) { Source = s; return this; }
+
+    protected override string ServerNameOption => "--server-name";
 
     protected override IEnumerable<string> BuildVerbArguments()
     {
@@ -184,8 +202,11 @@ public sealed class ParameterSetSettings : PostgresFlexSettingsBase
 /// <summary>Settings for <c>az postgres flexible-server parameter show</c>.</summary>
 public sealed class ParameterShowSettings : PostgresFlexSettingsBase
 {
+    /// <summary>Parameter name (<c>--name</c>). Required.</summary>
     public string? Parameter { get; set; }
     public ParameterShowSettings SetParameter(string p) { Parameter = p; return this; }
+
+    protected override string ServerNameOption => "--server-name";
 
     protected override IEnumerable<string> BuildVerbArguments()
     {

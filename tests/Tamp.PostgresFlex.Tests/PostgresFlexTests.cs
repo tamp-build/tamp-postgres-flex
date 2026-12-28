@@ -37,7 +37,12 @@ public sealed class PostgresFlexTests
     public void Show_Builds_Command()
     {
         var plan = PostgresFlex.Show(FakeTool(), s => s.SetResourceGroup("rg").SetName("pg"));
-        Assert.Equal(new[] { "postgres", "flexible-server", "show" }, plan.Arguments.Take(3));
+        // The server itself is --name here; only verbs on a child of the server use --server-name.
+        Assert.Equal(new[]
+        {
+            "postgres", "flexible-server", "show",
+            "--resource-group", "rg", "--name", "pg", "--output", "json",
+        }, plan.Arguments);
     }
 
     [Fact]
@@ -64,9 +69,13 @@ public sealed class PostgresFlexTests
             .SetResourceGroup("rg").SetName("pg")
             .SetRuleName("allow-prod-runner")
             .SetStartIp("10.0.0.5"));
-        Assert.Equal("allow-prod-runner", plan.Arguments[IndexOf(plan.Arguments, "--rule-name") + 1]);
-        Assert.Equal("10.0.0.5", plan.Arguments[IndexOf(plan.Arguments, "--start-ip-address") + 1]);
-        Assert.Equal("10.0.0.5", plan.Arguments[IndexOf(plan.Arguments, "--end-ip-address") + 1]);
+        Assert.Equal(new[]
+        {
+            "postgres", "flexible-server", "firewall-rule", "create",
+            "--name", "allow-prod-runner",
+            "--start-ip-address", "10.0.0.5", "--end-ip-address", "10.0.0.5",
+            "--resource-group", "rg", "--server-name", "pg", "--output", "json",
+        }, plan.Arguments);
     }
 
     [Fact]
@@ -85,14 +94,23 @@ public sealed class PostgresFlexTests
     {
         var plan = PostgresFlex.FirewallRuleDelete(FakeTool(), s => s
             .SetResourceGroup("rg").SetName("pg").SetRuleName("old"));
-        Assert.Contains("--yes", plan.Arguments);
+        Assert.Equal(new[]
+        {
+            "postgres", "flexible-server", "firewall-rule", "delete",
+            "--name", "old", "--yes",
+            "--resource-group", "rg", "--server-name", "pg", "--output", "json",
+        }, plan.Arguments);
     }
 
     [Fact]
     public void FirewallRuleList()
     {
         var plan = PostgresFlex.FirewallRuleList(FakeTool(), s => s.SetResourceGroup("rg").SetName("pg"));
-        Assert.Equal(new[] { "postgres", "flexible-server", "firewall-rule", "list" }, plan.Arguments.Take(4));
+        Assert.Equal(new[]
+        {
+            "postgres", "flexible-server", "firewall-rule", "list",
+            "--resource-group", "rg", "--server-name", "pg", "--output", "json",
+        }, plan.Arguments);
     }
 
     [Fact]
@@ -100,9 +118,13 @@ public sealed class PostgresFlexTests
     {
         var plan = PostgresFlex.ParameterSet(FakeTool(), s => s
             .SetResourceGroup("rg").SetName("pg")
-            .SetParameter("max_connections").SetValue("500"));
-        Assert.Equal("max_connections", plan.Arguments[IndexOf(plan.Arguments, "--name") + 1]);
-        Assert.Equal("500", plan.Arguments[IndexOf(plan.Arguments, "--value") + 1]);
+            .SetParameter("max_connections").SetValue("500").SetSource("user-override"));
+        Assert.Equal(new[]
+        {
+            "postgres", "flexible-server", "parameter", "set",
+            "--name", "max_connections", "--value", "500", "--source", "user-override",
+            "--resource-group", "rg", "--server-name", "pg", "--output", "json",
+        }, plan.Arguments);
     }
 
     [Fact]
@@ -110,7 +132,12 @@ public sealed class PostgresFlexTests
     {
         var plan = PostgresFlex.ParameterShow(FakeTool(), s => s
             .SetResourceGroup("rg").SetName("pg").SetParameter("shared_buffers"));
-        Assert.Equal("shared_buffers", plan.Arguments[IndexOf(plan.Arguments, "--name") + 1]);
+        Assert.Equal(new[]
+        {
+            "postgres", "flexible-server", "parameter", "show",
+            "--name", "shared_buffers",
+            "--resource-group", "rg", "--server-name", "pg", "--output", "json",
+        }, plan.Arguments);
     }
 
     [Fact]
