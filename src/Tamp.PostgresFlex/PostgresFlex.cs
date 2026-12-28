@@ -36,23 +36,23 @@ public static class PostgresFlex
     public static CommandPlan List(Tool tool, Action<ListSettings>? configure = null)
         => Build<ListSettings>(tool, configure);
 
-    /// <summary><c>az postgres flexible-server firewall-rule create</c>.</summary>
+    /// <summary><c>az postgres flexible-server firewall-rule create</c>. Requires az 2.87.0 or later.</summary>
     public static CommandPlan FirewallRuleCreate(Tool tool, Action<FirewallRuleCreateSettings> configure)
         => Build<FirewallRuleCreateSettings>(tool, configure);
 
-    /// <summary><c>az postgres flexible-server firewall-rule delete</c>.</summary>
+    /// <summary><c>az postgres flexible-server firewall-rule delete</c>. Requires az 2.87.0 or later.</summary>
     public static CommandPlan FirewallRuleDelete(Tool tool, Action<FirewallRuleDeleteSettings> configure)
         => Build<FirewallRuleDeleteSettings>(tool, configure);
 
-    /// <summary><c>az postgres flexible-server firewall-rule list</c>.</summary>
+    /// <summary><c>az postgres flexible-server firewall-rule list</c>. Requires az 2.87.0 or later.</summary>
     public static CommandPlan FirewallRuleList(Tool tool, Action<FirewallRuleListSettings> configure)
         => Build<FirewallRuleListSettings>(tool, configure);
 
-    /// <summary><c>az postgres flexible-server parameter set --name &lt;p&gt; --value &lt;v&gt;</c>.</summary>
+    /// <summary><c>az postgres flexible-server parameter set --name &lt;p&gt; --value &lt;v&gt; --server-name &lt;server&gt;</c>.</summary>
     public static CommandPlan ParameterSet(Tool tool, Action<ParameterSetSettings> configure)
         => Build<ParameterSetSettings>(tool, configure);
 
-    /// <summary><c>az postgres flexible-server parameter show --name &lt;p&gt;</c>.</summary>
+    /// <summary><c>az postgres flexible-server parameter show --name &lt;p&gt; --server-name &lt;server&gt;</c>.</summary>
     public static CommandPlan ParameterShow(Tool tool, Action<ParameterShowSettings> configure)
         => Build<ParameterShowSettings>(tool, configure);
 

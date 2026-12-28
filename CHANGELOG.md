@@ -7,6 +7,22 @@ versions follow [SemVer](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-28 - parameter verbs work; firewall-rule verbs need az 2.87.0
+
+### Changed
+
+- **Breaking on az 2.86.0 and earlier: `FirewallRuleCreate`, `FirewallRuleDelete` and `FirewallRuleList` now need az 2.87.0 or later** (#19). az 2.87.0 renamed the arguments of these commands: the rule went from `--rule-name` to `--name`, and the server from `--name` to `--server-name`. This package still emitted the old names, so all three verbs failed on every az since 2.87.0 (`unrecognized arguments: --rule-name ...`, or `the following arguments are required: --server-name/-s`). They now emit the new names.
+
+  **After upgrading:** check `az --version` on your build agents and run `az upgrade` if it is below 2.87.0. On an older az these three verbs now fail with `unrecognized arguments`. If you cannot upgrade az, stay on 0.2.0 for them. No build script changes: `SetName` is still the server and `SetRuleName` the rule.
+
+### Fixed
+
+- **`ParameterSet` and `ParameterShow` work** (#18). They passed `--name` twice, once for the parameter and once for the server, and never `--server-name`, so az rejected every call with `(--server-name | --ids) are required`. Both verbs had been unusable since 0.1.0, on old and new az alike (checked with 2.83.0 and 2.94.1). The server is now passed as `--server-name`. No build script changes, and this fix does not depend on az 2.87.0.
+
+### Added
+
+- `PostgresFlexSettingsBase.ServerNameOption`, a protected virtual property naming the option that carries the server name. The default is `--name`, so settings classes of your own that derive from the base emit what they did before.
+
 ## [0.2.0] - 2026-11-20 - .NET 11 in, .NET 8 and .NET 9 out
 
 ### Changed
